@@ -163,8 +163,12 @@ namespace Files.App.Views
 				return;
 
 			var paneArgs = e.NavigationParameter as PaneNavigationArguments;
-			SidebarAdaptiveViewModel.UpdateSidebarSelectedItemFromArgs(SidebarAdaptiveViewModel.PaneHolder.IsLeftPaneActive ?
-				paneArgs?.LeftPaneNavPathParam : paneArgs?.RightPaneNavPathParam);
+			var activePanePath = SidebarAdaptiveViewModel.PaneHolder.IsLeftPaneActive ?
+				paneArgs?.LeftPaneNavPathParam : paneArgs?.RightPaneNavPathParam;
+
+			// Expand collapsed ancestors before selection resolves so FindDeepestVisibleAncestor can reach the deeper node. Wired here (navigation) rather than in UpdateSidebarSelectedItemFromArgs, which RefreshSelectionForCurrentPath re-invokes on every structural tree change.
+			SidebarAdaptiveViewModel.ExpandToPath(activePanePath);
+			SidebarAdaptiveViewModel.UpdateSidebarSelectedItemFromArgs(activePanePath);
 
 			LoadPaneChanged();
 			UpdateNavToolbarProperties();
