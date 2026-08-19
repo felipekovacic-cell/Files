@@ -298,6 +298,17 @@
 				</wctcontrols:SettingsExpander.Items>
 			</wctcontrols:SettingsExpander>
 
+			<!--  Expand sidebar to current folder  -->
+			<wctcontrols:SettingsCard Header="{helpers:ResourceString Name=ExpandSidebarToCurrentFolder}">
+				<wctcontrols:SettingsCard.HeaderIcon>
+					<FontIcon Glyph="&#xE700;" />
+				</wctcontrols:SettingsCard.HeaderIcon>
+				<ToggleSwitch
+					AutomationProperties.AutomationControlType="Custom"
+					AutomationProperties.Name="{helpers:ResourceString Name=ExpandSidebarToCurrentFolder}"
+					IsOn="{x:Bind ViewModel.ExpandSidebarToCurrentFolder, Mode=TwoWay}" />
+			</wctcontrols:SettingsCard>
+
 			<!--  Show Status Bar  -->
 			<wctcontrols:SettingsCard Header="{helpers:ResourceString Name=ShowStatusBar}">
 				<wctcontrols:SettingsCard.HeaderIcon>

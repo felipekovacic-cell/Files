@@ -406,6 +406,20 @@ namespace Files.App.ViewModels.Settings
 			}
 		}
 
+		public bool ExpandSidebarToCurrentFolder
+		{
+			get => UserSettingsService.GeneralSettingsService.ExpandSidebarToCurrentFolder;
+			set
+			{
+				if (value != UserSettingsService.GeneralSettingsService.ExpandSidebarToCurrentFolder)
+				{
+					UserSettingsService.GeneralSettingsService.ExpandSidebarToCurrentFolder = value;
+
+					OnPropertyChanged();
+				}
+			}
+		}
+
 		private string selectedStatusCenterVisibilityOption = null!;
 		public string SelectedStatusCenterVisibilityOption
 		{
