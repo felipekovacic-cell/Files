@@ -3,6 +3,7 @@
 
 using Files.App.Controls;
 using System.Collections.Specialized;
+using System.IO;
 
 namespace Files.App.ViewModels.UserControls
 {
@@ -275,6 +276,39 @@ namespace Files.App.ViewModels.UserControls
 				state.Remove(key);
 			if (item is LocationItem { IsHeader: true } section)
 				PersistSectionExpansion(section.Section, item.IsExpanded);
+		}
+
+		// Opens the collapsed ancestors between the deepest already-visible node and targetPath so the folder open in the main view is revealed in the tree.
+		// Anchoring on FindDeepestVisibleAncestor keeps this inside the single branch selection resolves to: a path can sit under Pinned, under its drive and under a cloud drive at once, and expanding every occurrence would fan the sidebar open in several places.
+		// Seeds the ancestor keys straight into tab state rather than driving a walk down the path — TrackedChildren_CollectionChanged re-expands matching descendants as each lazy load completes.
+		internal void ExpandToPath(string? targetPath)
+		{
+			if (!UserSettingsService.GeneralSettingsService.ExpandSidebarToCurrentFolder)
+				return;
+			// CollectVisibleSubtree drops every row below depth 0 in compact mode, so expanding would only mutate state the user cannot see.
+			if (IsCompactDisplayMode)
+				return;
+			if (string.IsNullOrEmpty(targetPath) || currentTab is null)
+				return;
+
+			var anchor = FindDeepestVisibleAncestor(targetPath);
+			if (anchor is null || anchor.Path is not { Length: > 0 } anchorPath)
+				return;
+			// Both directions match only when the anchor is targetPath itself, which is already visible and must stay collapsed.
+			if (PathIsAncestorOrMatch(targetPath, anchorPath))
+				return;
+
+			var state = GetOrInitTabState(currentTab);
+			// Walks up from the target's parent and stops once at or above the anchor; targetPath is never seeded, so the folder open in the main view is not expanded.
+			for (var ancestor = Path.GetDirectoryName(targetPath);
+				!string.IsNullOrEmpty(ancestor) && !PathIsAncestorOrMatch(ancestor, anchorPath);
+				ancestor = Path.GetDirectoryName(ancestor))
+			{
+				state.Add(ancestor);
+			}
+
+			// Kicks off the anchor's lazy subfolder load; every level below re-expands from the seeded keys as it materializes. Deliberately outside applyingTabStateDepth so CaptureExpansionToCurrentTab records it and a tab switch restores it.
+			anchor.IsExpanded = true;
 		}
 
 		// Restores expansion for the initial pass over sidebarItems and for items realized later (async section sync, lazy-loaded subfolders).
