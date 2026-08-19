@@ -173,6 +173,12 @@ namespace Files.App.Services.Settings
 			set => Set(value);
 		}
 
+		public bool ExpandSidebarToCurrentFolder
+		{
+			get => Get(true);
+			set => Set(value);
+		}
+
 		public bool ShowLibrarySection
 		{
 			get => Get(false);

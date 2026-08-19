@@ -141,6 +141,11 @@ namespace Files.App.Data.Contracts
 		bool ShowPinnedSection { get; set; }
 
 		/// <summary>
+		/// Gets or sets a value indicating if the sidebar should expand to reveal the folder open in the current tab.
+		/// </summary>
+		bool ExpandSidebarToCurrentFolder { get; set; }
+
+		/// <summary>
 		/// Gets or sets a value indicating if the library section should be visible.
 		/// </summary>
 		bool ShowLibrarySection { get; set; }
