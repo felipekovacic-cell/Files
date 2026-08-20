@@ -278,11 +278,16 @@ namespace Files.App.ViewModels.UserControls
 				PersistSectionExpansion(section.Section, item.IsExpanded);
 		}
 
+		private string? pendingRevealTargetPath;
+		internal event EventHandler<INavigationControlItem>? RevealItemRequested;
+
 		// Opens the collapsed ancestors between the deepest already-visible node and targetPath so the folder open in the main view is revealed in the tree.
 		// Anchoring on FindDeepestVisibleAncestor keeps this inside the single branch selection resolves to: a path can sit under Pinned, under its drive and under a cloud drive at once, and expanding every occurrence would fan the sidebar open in several places.
 		// Seeds the ancestor keys straight into tab state rather than driving a walk down the path — TrackedChildren_CollectionChanged re-expands matching descendants as each lazy load completes.
 		internal void ExpandToPath(string? targetPath)
 		{
+			// A stale reveal target must never fire on a later navigation, so drop it before any gate can return early.
+			pendingRevealTargetPath = null;
 			if (!UserSettingsService.GeneralSettingsService.ExpandSidebarToCurrentFolder)
 				return;
 			// CollectVisibleSubtree drops every row below depth 0 in compact mode, so expanding would only mutate state the user cannot see.
@@ -298,17 +303,34 @@ namespace Files.App.ViewModels.UserControls
 			if (PathIsAncestorOrMatch(targetPath, anchorPath))
 				return;
 
+			var anchorWasCollapsed = !anchor.IsExpanded;
 			var state = GetOrInitTabState(currentTab);
+			var seeded = false;
 			// Walks up from the target's parent and stops once at or above the anchor; targetPath is never seeded, so the folder open in the main view is not expanded.
 			for (var ancestor = Path.GetDirectoryName(targetPath);
 				!string.IsNullOrEmpty(ancestor) && !PathIsAncestorOrMatch(ancestor, anchorPath);
 				ancestor = Path.GetDirectoryName(ancestor))
 			{
-				state.Add(ancestor);
+				seeded |= state.Add(ancestor);
 			}
+			// A collapsed anchor also counts as a reveal: expanding it can surface the target without the loop seeding any new key (target directly below the anchor, or a fully retained key chain).
+			if (seeded || anchorWasCollapsed)
+				pendingRevealTargetPath = targetPath;
 
 			// Kicks off the anchor's lazy subfolder load; every level below re-expands from the seeded keys as it materializes. Deliberately outside applyingTabStateDepth so CaptureExpansionToCurrentTab records it and a tab switch restores it.
 			anchor.IsExpanded = true;
+		}
+
+		// Consumes the pending reveal once selection resolution lands on the exact target row; the scroll itself is delegated to the view, which owns the ItemsRepeater containers.
+		private void TryRevealSelectedItem(INavigationControlItem? item)
+		{
+			if (pendingRevealTargetPath is not { } targetPath || item?.Path is not { Length: > 0 } itemPath)
+				return;
+			// Both directions match only when the resolved row is targetPath itself (same idiom as ExpandToPath's anchor check).
+			if (!PathIsAncestorOrMatch(itemPath, targetPath) || !PathIsAncestorOrMatch(targetPath, itemPath))
+				return;
+			pendingRevealTargetPath = null;
+			RevealItemRequested?.Invoke(this, item);
 		}
 
 		// Restores expansion for the initial pass over sidebarItems and for items realized later (async section sync, lazy-loaded subfolders).

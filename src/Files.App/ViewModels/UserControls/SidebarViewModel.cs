@@ -120,6 +120,8 @@ namespace Files.App.ViewModels.UserControls
 
 			if (SidebarSelectedItem != item)
 				SidebarSelectedItem = item;
+
+			TryRevealSelectedItem(item);
 		}
 
 		#region Deepest-visible-ancestor selection

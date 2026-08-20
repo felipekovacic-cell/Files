@@ -143,6 +143,25 @@ namespace Files.App.Controls
 			MenuItemHostScrollViewer?.ChangeView(null, offset, null, true);
 		}
 
+		// Scrolls the given item's row into view without moving keyboard focus. GetOrCreateElement realizes rows the virtualized ItemsRepeater hasn't materialized yet; UpdateLayout gives a freshly created element a valid position before the bring-into-view request.
+		public void BringItemIntoView(ISidebarItemModel item)
+		{
+			if (MenuItemsHost is null || MenuItemsSource is not IEnumerable<FlatSidebarItem> rows)
+				return;
+			var index = 0;
+			foreach (var row in rows)
+			{
+				if (ReferenceEquals(row.Item, item))
+				{
+					var element = MenuItemsHost.GetOrCreateElement(index);
+					element.UpdateLayout();
+					element.StartBringIntoView(new BringIntoViewOptions { VerticalAlignmentRatio = 0.5 });
+					return;
+				}
+				index++;
+			}
+		}
+
 		private void SidebarResizer_ManipulationStarted(object sender, ManipulationStartedRoutedEventArgs e)
 		{
 			if (!CanResizePane)

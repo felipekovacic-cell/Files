@@ -52,6 +52,7 @@ namespace Files.App.Views
 			UserSettingsService = Ioc.Default.GetRequiredService<IUserSettingsService>();
 			SidebarAdaptiveViewModel = Ioc.Default.GetRequiredService<SidebarViewModel>();
 			SidebarAdaptiveViewModel.PaneFlyout = (MenuFlyout)Resources["SidebarContextMenu"];
+			SidebarAdaptiveViewModel.RevealItemRequested += SidebarViewModel_RevealItemRequested;
 			ViewModel = Ioc.Default.GetRequiredService<MainPageViewModel>();
 
 			if (AppLanguageHelper.IsPreferredLanguageRtl)
@@ -491,6 +492,12 @@ namespace Files.App.Views
 			}
 			else if (e.PropertyName == nameof(ViewModel.SelectedTabItem))
 				HandleSidebarTabChange();
+		}
+
+		private void SidebarViewModel_RevealItemRequested(object? sender, INavigationControlItem item)
+		{
+			// Low priority so the scroll runs after the flat tree's structural updates for the reveal have been laid out.
+			DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => SidebarControl.BringItemIntoView(item));
 		}
 
 		private void HandleSidebarTabChange()
